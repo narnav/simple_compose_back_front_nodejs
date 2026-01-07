@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Students CRUD</title>
+
+  <!-- Axios CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 40px;
+    }
+    input {
+      margin: 5px;
+      padding: 5px;
+    }
+    button {
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    table {
+      margin-top: 20px;
+      border-collapse: collapse;
+      width: 50%;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Students CRUD</h2>
+
+  <!-- Add / Update Form -->
+  <div>
+    <input type="hidden" id="studentId" />
+    <input type="text" id="name" placeholder="Name" />
+    <input type="number" id="age" placeholder="Age" />
+    <button onclick="saveStudent()">Save</button>
+    <button onclick="resetForm()">Cancel</button>
+  </div>
+
+  <!-- Students Table -->
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Age</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="studentsTable"></tbody>
+  </table>
+
+  <script>
+    // const API_URL = 'http://localhost:3000/students'
+    const API_URL = 'http://backend:3000/students'
+
+    // Load students on page load
+    window.onload = loadStudents
+
+    function loadStudents() {
+      axios.get(API_URL)
+        .then(res => {
+          const table = document.getElementById('studentsTable')
+          table.innerHTML = ''
+
+          res.data.forEach(student => {
+            table.innerHTML += `
+              <tr>
+                <td>${student.id}</td>
+                <td>${student.name}</td>
+                <td>${student.age}</td>
+                <td>
+                  <button onclick="editStudent(${student.id}, '${student.name}', ${student.age})">Edit</button>
+                  <button onclick="deleteStudent(${student.id})">Delete</button>
+                </td>
+              </tr>
+            `
+          })
+        })
+        .catch(err => console.error(err))
+    }
+
+    function saveStudent() {
+      const id = document.getElementById('studentId').value
+      const name = document.getElementById('name').value
+      const age = document.getElementById('age').value
+
+      if (!name || !age) {
+        alert('Name and age are required')
+        return
+      }
+
+      if (id) {
+        // UPDATE
+        axios.put(`${API_URL}/${id}`, { name, age })
+          .then(() => {
+            loadStudents()
+            resetForm()
+          })
+      } else {
+        // CREATE
+        axios.post(API_URL, { name, age })
+          .then(() => {
+            loadStudents()
+            resetForm()
+          })
+      }
+    }
+
+    function editStudent(id, name, age) {
+      document.getElementById('studentId').value = id
+      document.getElementById('name').value = name
+      document.getElementById('age').value = age
+    }
+
+    function deleteStudent(id) {
+      if (!confirm('Delete this student?')) return
+
+      axios.delete(`${API_URL}/${id}`)
+        .then(() => loadStudents())
+    }
+
+    function resetForm() {
+      document.getElementById('studentId').value = ''
+      document.getElementById('name').value = ''
+      document.getElementById('age').value = ''
+    }
+  </script>
+
+</body>
+</html>
